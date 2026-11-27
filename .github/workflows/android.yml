@@ -1,13 +1,47 @@
 
-      - name: Build APK
+name: Build AZHAAN BOOSTER APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Find and Build Project
+        run: |
+          echo "Finding Android project..."
+          find . -name settings.gradle -not -path '*/.gradle/*'
           PROJECT_DIR=$(find . -name settings.gradle -not -path '*/.gradle/*' -printf '%h\n' | head -n 1)
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: settings.gradle not found!"
-            find . -maxdepth 4 -type f
+            echo "Project not found"
             exit 1
           fi
-          echo "Project found at: $PROJECT_DIR"
+          echo "Project: $PROJECT_DIR"
           gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
